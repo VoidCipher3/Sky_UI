@@ -12,3 +12,5 @@ pyproject.toml
 outfit_aliases.json
 # CI 輔助腳本要進 repo（上面的 *.py 會把它忽略掉）
 !/ci/*.py
+
+.env
