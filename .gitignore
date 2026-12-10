@@ -6,7 +6,7 @@ pyproject.toml
 /core
 /app
 /UI/items
-/UI/nonoutfit
+#/UI/nonoutfit
 /UI/Standalone
 *.csv
 outfit_aliases.json
