@@ -1,0 +1,86 @@
+name: Build icon gallery
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"        # 每 6 小時檢查一次 skydownload 有沒有新版本 (UTC)
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "版本沒變也強制重建"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-gallery
+  cancel-in-progress: false
+
+env:
+  HISTORY_URL: https://raw.githubusercontent.com/kevinvoid3/skydownload/main/history.json
+  PACKAGE: com.tgc.sky.android.huawei
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340             # 上限 6 小時，留一點時間給失敗摘要
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 檢查新版本
+        id: check
+        run: python ci/fetch_apk.py check --force "${{ inputs.force || 'false' }}"
+
+      - name: 安裝相依套件
+        if: steps.check.outputs.needed == 'true'
+        run: pip install numpy pillow
+
+      - name: 解密 All.py
+        if: steps.check.outputs.needed == 'true'
+        env:
+          ALLPY_PASSPHRASE: ${{ secrets.ALLPY_PASSPHRASE }}
+        run: |
+          printf '%s' "$ALLPY_PASSPHRASE" | gpg --quiet --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 --output All.py --decrypt All.py.gpg
+          echo "All.py 解密完成 ($(wc -c < All.py) bytes)"
+
+      - name: 下載 APK (${{ steps.check.outputs.version }})
+        if: steps.check.outputs.needed == 'true'
+        run: python ci/fetch_apk.py download --out "$RUNNER_TEMP/sky.apk"
+
+      - name: 產生圖庫
+        if: steps.check.outputs.needed == 'true'
+        run: |
+          df -h . | tail -1
+          rm -rf UI/Outfit UI/nonoutfit    # 清掉舊圖，這樣下架的項目也會從 repo 刪掉
+          python All.py "$RUNNER_TEMP/sky.apk" ./UI --skip-items --skip-standalone \
+            --report="$RUNNER_TEMP/report.json"
+
+      - name: 寫入建置狀態
+        if: steps.check.outputs.needed == 'true'
+        run: python ci/fetch_apk.py finalize --report "$RUNNER_TEMP/report.json"
+
+      - name: Commit & push
+        if: steps.check.outputs.needed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A UI index.html
+          if git diff --cached --quiet; then
+            echo "沒有變更"
+            exit 0
+          fi
+          git diff --cached --shortstat
+          git commit -m "Gallery: ${{ steps.check.outputs.version }}"
+          git pull --rebase
+          git push
+
+      - name: 失敗摘要
+        if: failure()
+        run: python ci/fetch_apk.py fail
