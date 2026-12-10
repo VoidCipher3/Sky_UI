@@ -17,7 +17,8 @@
   "stats": "显示 {shown} / {total}",
   "tabNonoutfit": "UI 图标",
   "tabOutfit": "装扮",
-  "title": "Sky 光·遇 图标资源库"
+  "title": "Sky 光·遇 图标资源库",
+  "allSeasons": "全部季节"
  },
  "outfitCategory": {
   "body": "服装",
