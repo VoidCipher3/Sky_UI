@@ -5,6 +5,7 @@
     dist/image/body/...       ← UI/Outfit/body/ 與 UI/Outfit/body_Onesie/ 合併
     dist/image/items/...      ← UI/items/
     dist/image/nonoutfit/...  ← UI/nonoutfit/
+    dist/image/...            ← extra/  (手動補的圖，目錄結構同 dist/image/)
     dist/_headers             ← Cloudflare Pages 的回應標頭 (CORS、快取)
 
 用法：python ci/assemble_image.py [UI 目錄] [輸出目錄]   (預設 ./UI ./dist)
@@ -63,6 +64,18 @@ def main():
         if not src.is_dir():
             sys.exit(f"找不到 {src}（items/ 需要 All.py 不加 --skip-items）")
         counts[f"{top} → image/{top}"] = copy_tree(src, image / top, collisions)
+
+    # All.py 沒輸出、但別的專案要用的圖。不能放 UI/ 底下：CI 每次建置都會先清空那裡。
+    # 之後 All.py 若自己輸出了同名檔案，以它的為準，不覆蓋。
+    extra = Path("extra")
+    added = 0
+    for f in extra.rglob("*.png"):
+        target = image / f.relative_to(extra)
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, target)
+            added += 1
+    counts["extra → image"] = added
 
     (out / "_headers").write_text(HEADERS, encoding="utf-8")
 
