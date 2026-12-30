@@ -3,8 +3,8 @@
  "version": "0.35.6 (433304)",
  "apk_timestamp": "2026-11-26 23:50:33",
  "sha256": "d1400e6ce92ec775e83c3a0a3db7954baad202891f0a7cb3c2bdceac3d2096b1",
- "built_at": "2026-12-10 16:37:20",
- "run_url": "https://github.com/VoidCipher3/Sky_UI/actions/runs/48505969246",
+ "built_at": "2026-12-30 23:15:26",
+ "run_url": "https://github.com/VoidCipher3/Sky_UI/actions/runs/52778205662",
  "status": "ok",
  "exported": 2675,
  "outfit_count": 1521,
@@ -14,10 +14,10 @@
  "missing_icons": [],
  "standalone_converted": 0,
  "timings_sec": {
-  "atlas": 71.7,
-  "items": 0.4,
+  "atlas": 46.0,
+  "items": 0.2,
   "standalone": 0.0,
-  "html": 0.7,
-  "total": 72.8
+  "html": 0.4,
+  "total": 46.7
  }
 }
