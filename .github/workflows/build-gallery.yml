@@ -67,7 +67,7 @@ jobs:
         run: |
           df -h . | tail -1
           rm -rf UI/Outfit UI/nonoutfit    # 清掉舊圖，這樣下架的項目也會從 repo 刪掉
-          python All.py "$RUNNER_TEMP/sky.apk" ./UI --skip-standalone \
+          python All.py "$RUNNER_TEMP/sky.apk" ./UI \
             --report="$RUNNER_TEMP/report.json"
 
       - name: 組圖片站 + 產生 manifest
@@ -107,6 +107,17 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A UI index.html
+          # UI/Standalone 整包被 .gitignore 擋著（張數多、大多用不到），只強制加入季卡宣傳圖，
+          # 給 skytrust 當季節背景。要多推別的圖，在這裡加檔名樣式。
+          # 這裡不先清空舊圖：之後的版本若把過去季節的宣傳圖拿掉，repo 裡的還留著。
+          shopt -s nullglob
+          promo=(UI/Standalone/UISeasonPass*Promo*.png)
+          if (( ${#promo[@]} )); then
+            git add -f "${promo[@]}"
+            echo "季卡宣傳圖 ${#promo[@]} 張"
+          else
+            echo "::warning::UI/Standalone 裡沒有季卡宣傳圖"
+          fi
           if git diff --cached --quiet; then
             echo "沒有變更"
             exit 0
