@@ -130,3 +130,14 @@ jobs:
       - name: 失敗摘要
         if: failure()
         run: python ci/fetch_apk.py fail
+        
+      - name: Notify Discord on failure
+        if: failure()
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          jq -n --arg msg "❌ $GITHUB_REPOSITORY / $GITHUB_WORKFLOW 失敗
+          $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{content: $msg, allowed_mentions: {parse: []}}' |
+          curl -fsS -H "Content-Type: application/json" \
+            --data-binary @- "$DISCORD_WEBHOOK"
